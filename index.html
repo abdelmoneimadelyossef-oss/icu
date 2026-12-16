@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>فحص العهدة - ICU</title>
+<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}body{font-family:system-ui;background:#eef2f6;color:#1d2939;margin:0;padding:16px}
+main{max-width:520px;margin:auto}.c{background:#fff;border-radius:16px;padding:14px;margin-bottom:12px}
+input,button,select{width:100%;padding:13px;border-radius:12px;font-size:16px;margin-top:8px}
+input,select{border:1px solid #cbd5e1;background:#fff}button{border:0;background:#0f766e;color:#fff;font-weight:600}
+button.g{background:#e2e8f0;color:#1d2939}h1{font-size:20px;margin:0}
+#msg{font-weight:600;text-align:center;margin:10px}.i{padding:10px 0;border-top:1px solid #eee}
+progress{width:100%;height:12px;accent-color:#0f766e}small{color:#667085;display:block}summary{font-weight:600}
+dialog{border:0;border-radius:16px;width:min(92%,440px);padding:16px}dialog::backdrop{background:#0006}
+#labels{display:none}
+@media print{body.printing{background:#fff;padding:0}body.printing>*:not(#labels){display:none!important}
+body.printing #labels{display:grid;grid-template-columns:repeat(3,1fr);gap:4mm}
+.lb{border:1px dashed #999;padding:3mm;text-align:center;break-inside:avoid;color:#000}
+.lb svg{width:32mm;height:32mm}.lb b,.lb span{display:block;font-size:10pt;overflow-wrap:anywhere}@page{size:A4;margin:8mm}}
+#plist label{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid #eee}#plist input{width:22px;height:22px;margin:0}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+</head>
+<body><main>
+<div class="c"><h1>فحص العهدة - ICU</h1></div>
+<div id="msg"></div>
+<div id="login" class="c"><b>تسجيل الدخول</b>
+<input id="u" placeholder="اسم المستخدم" dir="ltr"><input id="p" type="password" placeholder="كلمة المرور" dir="ltr">
+<button id="go">دخول</button></div>
+<div id="setup" class="c" hidden><b>إعداد الحساب لأول مرة</b>
+<input id="name" placeholder="الاسم (يظهر توقيعًا في السجل)">
+<input id="p1" type="password" placeholder="كلمة المرور الجديدة" dir="ltr"><input id="p2" type="password" placeholder="تأكيد كلمة المرور" dir="ltr">
+<button id="savesetup">حفظ ومتابعة</button></div>
+<div id="app" hidden>
+<div class="c"><b id="who"></b><small id="info"></small>
+<progress id="bar" value="0" max="1"></progress><div id="count"></div></div>
+<div class="c"><b>القسم</b><select id="dept"></select></div>
+<div class="c"><button id="scan">📷 المسح بالكاميرا</button>
+<button class="g" id="photo">🖼️ المسح من صورة</button>
+<input type="file" id="file" accept="image/*" capture="environment" hidden>
+<div id="reader"></div>
+<input id="code" placeholder="أو أدخل رمز الجهاز"><button id="add">تسجيل</button></div>
+<button id="fin" style="margin:0 0 12px;background:#b54708">انتهيت من المسح، عرض الأجهزة المتبقية</button>
+<div class="c" id="leftbox" hidden><b>أجهزة لم تُمسح، اختر حالة كل جهاز</b><div id="left"></div></div>
+<details class="c"><summary>الأجهزة المسجلة (اضغط على الجهاز لتعديله)</summary><div id="done"></div></details>
+<details class="c"><summary>🏷️ طباعة ملصقات الباركود</summary>
+<div id="plist"></div><button class="g" id="pall">تحديد الكل / إلغاء التحديد</button><button id="print">طباعة الملصقات المحددة</button></details>
+<details class="c" id="admin" hidden><summary>👥 إدارة المستخدمين</summary>
+<input id="nu" placeholder="اسم مستخدم جديد بالإنجليزية، مثل: ahmed" dir="ltr"><button id="addu">إضافة مستخدم</button>
+<small>كلمة المرور الأولى للمستخدم الجديد: 1234</small><div id="ulist"></div></details>
+<details class="c" id="deptbox" hidden><summary>🏥 إضافة قسم</summary>
+<input id="nd" placeholder="اسم القسم، مثل: الطوارئ"><button id="addd">إضافة القسم</button>
+<small>بعد الإضافة، اكتب أجهزة القسم في التبويب الجديد داخل الشيت</small></details>
+<button class="g" id="out" style="margin:0 0 12px">تسجيل الخروج</button>
+</div>
+<dialog id="dlg"><b id="dname"></b><select id="dst"></select>
+<input id="note" placeholder="ملاحظة (اختياري)">
+<button id="ok">حفظ</button><button class="g" id="cancel">إلغاء</button></dialog>
+<details class="c" id="set"><summary>⚙️ الإعدادات</summary>
+<input id="url" dir="ltr" placeholder="https://script.google.com/.../exec"><button id="save">حفظ الرابط</button><button class="g" id="share">🔗 نسخ رابط للممرضين</button></details>
+</main><div id="labels"></div>
+<script>
+const $=i=>document.getElementById(i);
+const st={get(k){try{return localStorage.getItem(k)||''}catch(e){return''}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const ST=['موجود','ناقص','عطلان','تعقيم','صيانة','في قسم آخر'];
+const ERR={bad_login:'اسم المستخدم أو كلمة المرور غير صحيحة',weak:'اكتب الاسم، واختر كلمة مرور من 4 خانات أو أكثر غير 1234',no_device:'هذا الرمز غير مسجل في العهدة',bad_name:'اسم المستخدم: 3 أحرف إنجليزية أو أرقام على الأقل، دون مسافات',exists:'اسم المستخدم موجود بالفعل',forbidden:'هذا الإجراء غير مسموح',no_dept:'القسم غير موجود',bad_dept:'اسم قسم غير صالح، تجنب الرموز',dept_exists:'القسم موجود بالفعل'};
+let token=st.get('token'),data=null,busy=false,cam=null,cur='',dept=st.get('dept')||'ICU',lastT='',lastN=0;
+const shared=decodeURIComponent(location.hash.slice(1));
+if(!st.get('url')&&/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(shared))st.set('url',shared);
+$('url').value=st.get('url');$('set').open=!$('url').value;
+const say=(t,bad)=>{$('msg').textContent=t;$('msg').style.color=bad?'#b42318':'#067647'};
+function show(v){['login','setup','app'].forEach(x=>$(x).hidden=x!==v);if(v!='app')stop()}
+function logout(){token='';data=null;st.set('token','');$('admin').hidden=true;show('login')}
+async function api(b){
+  if(!$('url').value){$('set').open=true;say('أدخل رابط /exec في الإعدادات',1);return null}
+  if(busy)return null;busy=true;
+  try{
+    const r=await fetch($('url').value,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token,...b})});
+    const o=await r.json();
+    if(o.ok)return o;
+    if(o.error=='auth'){logout();say('سجّل الدخول من فضلك',1)}
+    else if(o.error=='must'){show('setup');say('')}
+    else say(ERR[o.error]||'حدث خطأ',1);
+  }catch(e){say('تعذر الاتصال. تحقق من الإنترنت والرابط',1)}
+  finally{busy=false}
+  return null;
+}
+const cl=()=>data.log.filter(l=>l.date===data.date&&l.shift===data.shift);
+function el(tag,text,cls){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e}
+function render(o){
+  const off=new Set(data&&data.dept===o.dept?[...$('plist').querySelectorAll('input:not(:checked)')].map(x=>x.value):[]);
+  $('plist').replaceChildren(...o.devices.map(d=>{const e=el('label',''),c=document.createElement('input');c.type='checkbox';c.value=d.id;c.checked=!off.has(d.id);e.append(c,d.name+' ('+d.id+')');return e}));
+  data=o;show('app');
+  if(o.dept!==dept){$('leftbox').hidden=true;lastT=''}
+  dept=o.dept;st.set('dept',dept);
+  $('dept').replaceChildren(...o.depts.map(t=>new Option(t,t,false,t===dept)));
+  $('deptbox').hidden=o.role!='admin';
+  $('who').textContent='المستخدم: '+o.name;
+  $('info').textContent=o.date+' | '+(o.shift=='D'?'المناوبة النهارية':'المناوبة الليلية');
+  const by=new Map(cl().map(l=>[l.id,l]));
+  const ok=o.devices.filter(d=>by.has(d.id)),no=o.devices.filter(d=>!by.has(d.id));
+  $('bar').max=o.devices.length||1;$('bar').value=ok.length;
+  $('count').textContent='تم فحص '+ok.length+' من '+o.devices.length;
+  $('left').replaceChildren(...no.map(d=>{const e=el('label',d.name+' ('+d.id+')','i');e.style.display='block';
+    const c=document.createElement('select');c.append(new Option('اختر الحالة...',''),...ST.slice(1).map(t=>new Option(t)));
+    c.onchange=()=>{const v=c.value;c.value='';if(v)check(d.id,v,'')};e.append(c);return e}));
+  if(!no.length)$('left').textContent='لا توجد أجهزة متبقية ✅';
+  $('done').replaceChildren(...ok.map(d=>{const l=by.get(d.id),e=el('div',d.name,'i');
+    e.append(el('small',[d.id,l.status,l.note,l.user].filter(Boolean).join(' | ')));
+    e.onclick=()=>{cur=d.id;$('dname').textContent=d.name;$('dst').replaceChildren(...ST.map(t=>new Option(t,t,false,t===l.status)));$('note').value=l.note;$('dlg').showModal()};return e}));
+  if(o.role=='admin'&&$('admin').hidden){$('admin').hidden=false;admin({action:'listUsers'})}
+}
+async function load(){if(!token)return show('login');const o=await api({action:'state',dept});if(o)render(o)}
+async function check(id,status,note){say('جارٍ التسجيل...');const o=await api({action:'check',dept,id,status,note});if(o){render(o);say('✅ تم التسجيل: '+id);navigator.vibrate&&navigator.vibrate(120)}}
+function scanned(id){
+  id=String(id).trim();if(!id||busy||!data)return;
+  const l=cl().find(l=>l.id===id);
+  if(l&&l.status==='موجود')return say('الجهاز مسجل موجودًا بالفعل: '+id);
+  $('code').value='';check(id,'موجود','');
+}
+async function admin(b){
+  const o=await api(b);if(!o)return false;
+  $('ulist').replaceChildren(...o.users.map(u=>{const e=el('div',u.username+(u.name?' - '+u.name:' (لم يدخل بعد)'),'i');
+    if(u.role!='admin')for(const [a,t,q] of [['resetUser','إعادة كلمة المرور إلى 1234','إعادة تعيين كلمة مرور '],['deleteUser','حذف','حذف المستخدم ']]){
+      const x=el('button',t,'g');x.onclick=async()=>{if(confirm(q+u.username+'؟')&&await admin({action:a,username:u.username}))say('تم')};e.append(x)}
+    return e}));
+  return true;
+}
+$('go').onclick=async()=>{const o=await api({action:'login',username:$('u').value,password:$('p').value});if(!o)return;
+  token=o.token;st.set('token',token);$('p').value='';say('');if(o.must)show('setup');else load()};
+$('savesetup').onclick=async()=>{if($('p1').value!==$('p2').value)return say('كلمتا المرور غير متطابقتين',1);
+  const o=await api({action:'setup',name:$('name').value,password:$('p1').value});if(!o)return;
+  token=o.token;st.set('token',token);$('p1').value=$('p2').value=$('name').value='';say('تم حفظ الحساب');load()};
+$('addu').onclick=async()=>{if(await admin({action:'addUser',username:$('nu').value})){$('nu').value='';say('تمت إضافة المستخدم')}};
+$('dept').onchange=async()=>{stop();const o=await api({action:'state',dept:$('dept').value});if(o){render(o);say('')}else $('dept').value=dept};
+$('addd').onclick=async()=>{const o=await api({action:'addDept',name:$('nd').value});if(o){$('nd').value='';render(o);say('تمت إضافة القسم')}};
+$('pall').onclick=()=>{const b=[...$('plist').querySelectorAll('input')],v=!b.every(x=>x.checked);b.forEach(x=>x.checked=v)};
+$('print').onclick=()=>{
+  if(typeof qrcode=='undefined')return say('تعذر تحميل مولّد الباركود، تحقق من الإنترنت',1);
+  const ids=new Set([...$('plist').querySelectorAll('input:checked')].map(x=>x.value));
+  if(!ids.size)return say('حدد جهازًا واحدًا على الأقل',1);
+  qrcode.stringToBytes=qrcode.stringToBytesFuncs['UTF-8'];
+  $('labels').replaceChildren(...data.devices.filter(d=>ids.has(d.id)).map(d=>{
+    const e=el('div','','lb'),q=qrcode(0,'M');q.addData(d.id);q.make();
+    e.innerHTML=q.createSvgTag({scalable:true,margin:8});e.append(el('b',d.name),el('span',dept+' | '+d.id));return e}));
+  document.body.classList.add('printing');window.print();
+};
+window.addEventListener('afterprint',()=>document.body.classList.remove('printing'));
+$('out').onclick=()=>{logout();say('')};
+$('cancel').onclick=()=>$('dlg').close();
+$('ok').onclick=()=>{$('dlg').close();check(cur,$('dst').value,$('note').value)};
+$('fin').onclick=()=>{stop();$('leftbox').hidden=false;$('leftbox').scrollIntoView()};
+$('add').onclick=()=>scanned($('code').value);
+async function stop(){if(!cam)return;const c=cam;cam=null;try{await c.stop();c.clear()}catch(e){}$('scan').textContent='📷 المسح بالكاميرا'}
+$('scan').onclick=async()=>{
+  if(cam)return stop();
+  try{cam=new Html5Qrcode('reader');$('scan').textContent='إيقاف الكاميرا';
+    await cam.start({facingMode:'environment'},{fps:10},t=>{const n=Date.now();if(busy||(t===lastT&&n-lastN<4000))return;lastT=t;lastN=n;scanned(t)});
+  }catch(e){cam=null;$('scan').textContent='📷 المسح بالكاميرا';say('الكاميرا غير متاحة، جرّب المسح من صورة',1)}
+};
+$('photo').onclick=async()=>{await stop();$('file').click()};
+$('file').onchange=async()=>{const f=$('file').files[0];$('file').value='';if(!f)return;
+  try{scanned(await new Html5Qrcode('reader').scanFile(f,false))}catch(e){say('تعذرت قراءة الباركود، صوّر من مسافة أقرب',1)}};
+$('save').onclick=()=>{$('url').value=$('url').value.trim();st.set('url',$('url').value);$('set').open=false;say('تم حفظ الرابط');if(token)load()};
+$('share').onclick=async()=>{
+  if(location.protocol!='https:')return say('افتح الصفحة من رابط https أولًا',1);
+  if(!$('url').value)return say('أدخل رابط /exec واحفظه أولًا',1);
+  const l=location.origin+location.pathname+'#'+encodeURIComponent($('url').value);
+  try{await navigator.clipboard.writeText(l);say('تم نسخ الرابط')}catch(e){prompt('انسخ الرابط:',l)}
+};
+if($('url').value)load();
+setInterval(()=>{if(token&&!busy&&!$('app').hidden&&!$('dlg').open&&document.activeElement.tagName!='SELECT')load()},60000);
+</script>
+</body></html>
