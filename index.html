@@ -2,29 +2,37 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>فحص العهدة - ICU</title>
+<title>العهدة Custody</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
-<style>
-*{box-sizing:border-box}[hidden]{display:none!important}body{font-family:system-ui;background:#eef2f6;color:#1d2939;margin:0;padding:16px}
-main{max-width:520px;margin:auto}.c{background:#fff;border-radius:16px;padding:14px;margin-bottom:12px}
-input,button,select{width:100%;padding:13px;border-radius:12px;font-size:16px;margin-top:8px}
-input,select{border:1px solid #cbd5e1;background:#fff}button{border:0;background:#0f766e;color:#fff;font-weight:600}
-button.g{background:#e2e8f0;color:#1d2939}h1{font-size:20px;margin:0}
-#msg{position:fixed;z-index:99;left:16px;right:16px;bottom:24px;max-width:520px;margin:auto;padding:16px;border-radius:14px;color:#fff;font-weight:700;font-size:18px;text-align:center;pointer-events:none;box-shadow:0 4px 16px #0003}#msg:empty{display:none}.i{padding:10px 0;border-top:1px solid #eee}
-progress{width:100%;height:12px;accent-color:#0f766e}small{color:#667085;display:block}summary{font-weight:600}
-dialog{border:0;border-radius:16px;width:min(92%,440px);padding:16px}dialog::backdrop{background:#0006}
-#labels{display:none}
-@media print{body.printing{background:#fff;padding:0}body.printing>*:not(#labels){display:none!important}
-body.printing #labels{display:grid;grid-template-columns:repeat(3,1fr);gap:4mm}
-.lb{border:1px dashed #999;padding:3mm;text-align:center;break-inside:avoid;color:#000}
-.lb svg{width:32mm;height:32mm}.lb b,.lb span{display:block;font-size:10pt;overflow-wrap:anywhere}@page{size:A4;margin:8mm}}
-#plist label{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid #eee}#plist input{width:22px;height:22px;margin:0}
-</style>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{font-family:"IBM Plex Sans Arabic",system-ui,sans-serif;background:#eef1ef;color:#102a33;margin:0}
+header{background:#102a33;color:#fff;padding:18px max(16px,calc(50% - 260px));display:flex;justify-content:space-between;align-items:center;border-bottom:5px solid #2bb3a3}
+h1{font-size:26px;margin:0}h1 span{color:#7fd6c8;font-weight:400;margin-inline-start:8px}h2{font-size:17px;margin:0}
+#hu{color:#c9dcdd;font-size:14px}#gear{width:48px;margin:0;background:#ffffff1f;font-size:22px}
+main{max-width:520px;margin:auto;padding:14px 12px}
+.c{background:#fff;border:1px solid #d5ddda;border-radius:12px;padding:14px;margin-bottom:12px}
+input,button,select{font-family:inherit;width:100%;padding:12px;border-radius:9px;font-size:16px;margin-top:8px}
+input,select{border:1px solid #c3cfcc;background:#fff;color:inherit}button{border:0;background:#0b6e69;color:#fff;font-weight:600}
+button.g{background:#e3eae8;color:#102a33}#scan{padding:20px;font-size:19px}
+#fin{margin:0 0 12px;background:#a84b0a}.row{display:flex;gap:8px}.row button{width:35%}
+#count{font-size:20px}summary{font-weight:600;cursor:pointer}small{color:#5d7076;display:block}
+.i{padding:11px 0;border-top:1px solid #e6ecea}#done .i{cursor:pointer;border-inline-start:4px solid #d08a3c;padding-inline-start:10px;margin-top:6px}#done .i.ok{border-color:#0b6e69}
+progress{width:100%;height:10px;accent-color:#0b6e69}
+#msg{position:fixed;z-index:99;left:16px;right:16px;bottom:24px;max-width:520px;margin:auto;padding:16px;border-radius:12px;color:#fff;font-weight:700;text-align:center;pointer-events:none}#msg:empty{display:none}
+dialog{border:0;border-radius:12px;width:min(92%,440px);padding:16px}dialog::backdrop{background:#0006}
+#plist{max-height:260px;overflow:auto}#plist label{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid #eee}#plist input{width:22px;height:22px;margin:0}
+#labels{display:none}
+@media print{body{background:#fff}body>*:not(#labels){display:none!important}#labels{display:block;font-size:0;line-height:0}
+#labels canvas{width:60mm;height:30mm;margin:0 0 1mm 1mm;outline:1px dashed #999;break-inside:avoid}
+#labels.roll canvas{display:block;margin:0;outline:0;height:29.8mm}#labels.roll canvas:not(:last-child){break-after:page}}
+</style><style id="page"></style>
 </head>
-<body><main>
-<div class="c"><h1>فحص العهدة - ICU</h1></div>
-<div id="msg"></div>
+<body><header><div><h1>العهدة<span dir="ltr">Custody</span></h1><div id="hu"></div></div><button id="gear" aria-label="الإعدادات">⚙️</button></header>
+<main><div id="msg"></div>
 <div id="login" class="c"><b>تسجيل الدخول</b>
 <input id="u" placeholder="اسم المستخدم" dir="ltr"><input id="p" type="password" placeholder="كلمة المرور" dir="ltr">
 <button id="go">دخول</button></div>
@@ -33,8 +41,7 @@ body.printing #labels{display:grid;grid-template-columns:repeat(3,1fr);gap:4mm}
 <input id="p1" type="password" placeholder="كلمة المرور الجديدة" dir="ltr"><input id="p2" type="password" placeholder="تأكيد كلمة المرور" dir="ltr">
 <button id="savesetup">حفظ ومتابعة</button></div>
 <div id="app" hidden>
-<div class="c"><b id="who"></b><small id="info"></small>
-<progress id="bar" value="0" max="1"></progress><div id="count"></div></div>
+<div class="c"><b id="count"></b><small id="info"></small><progress id="bar" value="0" max="1"></progress></div>
 <div class="c"><b>القسم</b><select id="dept"></select></div>
 <div class="c"><button id="scan">📷 المسح بالكاميرا</button>
 <button class="g" id="photo">🖼️ المسح من صورة</button>
@@ -42,25 +49,35 @@ body.printing #labels{display:grid;grid-template-columns:repeat(3,1fr);gap:4mm}
 <div id="reader"></div>
 <div id="zoombox" hidden><small>التقريب (Zoom)</small><input id="zoom" type="range" dir="ltr"></div>
 <button class="g" id="lens" hidden>🔄 تبديل العدسة</button>
-<input id="code" placeholder="أو أدخل رمز الجهاز"><button id="add">تسجيل</button></div>
-<button id="fin" style="margin:0 0 12px;background:#b54708">انتهيت من المسح، عرض الأجهزة المتبقية</button>
+<div class="row"><input id="code" placeholder="أو أدخل رمز الجهاز"><button id="add">تسجيل</button></div></div>
+<button id="fin">انتهيت من المسح، عرض الأجهزة المتبقية</button>
 <div class="c" id="leftbox" hidden><b>أجهزة لم تُمسح، اختر حالة كل جهاز</b><div id="left"></div></div>
-<details class="c"><summary>الأجهزة المسجلة (اضغط على الجهاز لتعديله)</summary><div id="done"></div></details>
-<details class="c"><summary>🏷️ طباعة ملصقات الباركود</summary>
-<div id="plist"></div><button class="g" id="pall">تحديد الكل / إلغاء التحديد</button><button id="print">طباعة الملصقات المحددة</button></details>
+<details class="c"><summary>الأجهزة المسجلة <span id="dn"></span></summary><small>اضغط على الجهاز لتعديل حالته</small><div id="done"></div></details>
+</div>
+<section id="settings" hidden>
+<button class="g" id="back" style="margin:0 0 12px">رجوع</button>
+<div class="c" id="pwbox"><h2>تغيير كلمة السر</h2>
+<input id="op" type="password" placeholder="كلمة السر الحالية" dir="ltr"><input id="np" type="password" placeholder="كلمة السر الجديدة" dir="ltr"><input id="np2" type="password" placeholder="تأكيد كلمة السر الجديدة" dir="ltr">
+<button id="chpw">تغيير كلمة السر</button></div>
+<div id="adm" hidden>
+<details class="c"><summary>🏷️ ملصقات الباركود (6×3 سم)</summary><div id="plist"></div>
+<button class="g" id="pall">تحديد الكل / إلغاء التحديد</button>
+<select id="mode"><option value="a4">كلها في ورق A4</option><option value="roll">كل باركود في ملصق منفصل</option></select>
+<button id="print">طباعة</button><button class="g" id="pdfl">تحميل الملصقات PDF</button></details>
+<div class="c"><h2>تصدير</h2><button id="pdfr">تقرير الفحص PDF</button></div>
 <details class="c" id="admin" hidden><summary>👥 إدارة المستخدمين</summary>
 <input id="nu" placeholder="اسم مستخدم جديد بالإنجليزية، مثل: ahmed" dir="ltr"><button id="addu">إضافة مستخدم</button>
 <small>كلمة المرور الأولى للمستخدم الجديد: 1234</small><div id="ulist"></div></details>
 <details class="c" id="deptbox" hidden><summary>🏥 إضافة قسم</summary>
 <input id="nd" placeholder="اسم القسم، مثل: الطوارئ"><button id="addd">إضافة القسم</button>
 <small>بعد الإضافة، اكتب أجهزة القسم في التبويب الجديد داخل الشيت</small></details>
-<button class="g" id="out" style="margin:0 0 12px">تسجيل الخروج</button>
 </div>
+<details class="c" id="set"><summary>🔗 رابط البرنامج</summary><input id="url" dir="ltr" placeholder="https://script.google.com/.../exec"><button id="save">حفظ الرابط</button><button class="g" id="share">🔗 نسخ رابط للممرضين</button></details>
+<button class="g" id="out">تسجيل الخروج</button>
+</section>
 <dialog id="dlg"><b id="dname"></b><select id="dst"></select>
 <input id="note" placeholder="ملاحظة (اختياري)">
 <button id="ok">حفظ</button><button class="g" id="cancel">إلغاء</button></dialog>
-<details class="c" id="set"><summary>⚙️ الإعدادات</summary>
-<input id="url" dir="ltr" placeholder="https://script.google.com/.../exec"><button id="save">حفظ الرابط</button><button class="g" id="share">🔗 نسخ رابط للممرضين</button></details>
 </main><div id="labels"></div>
 <script>
 const $=i=>document.getElementById(i);
@@ -72,10 +89,17 @@ const shared=decodeURIComponent(location.hash.slice(1));
 if(!st.get('url')&&/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(shared))st.set('url',shared);
 $('url').value=st.get('url');$('set').open=!$('url').value;
 let sayT;const say=(t,bad)=>{const m=$('msg');m.textContent=t;m.style.background=bad?'#b42318':'#067647';clearTimeout(sayT);sayT=setTimeout(()=>m.textContent='',5000)};
-function show(v){['login','setup','app'].forEach(x=>$(x).hidden=x!==v);if(v!='app')stop()}
+let view='login',inSet=false;
+function paint(){
+  const inApp=view==='app'&&!!data,adm=inApp&&data.role==='admin';
+  ['login','setup','app'].forEach(x=>$(x).hidden=inSet||x!==view);
+  $('settings').hidden=!inSet;$('pwbox').hidden=$('out').hidden=!inApp;$('adm').hidden=!adm;$('set').hidden=inApp&&!adm;
+  $('hu').textContent=inApp?'المستخدم: '+data.name:'';
+}
+function show(v){view=v;inSet=false;paint();if(v!='app')stop()}
 function logout(){token='';data=null;st.set('token','');$('admin').hidden=true;show('login')}
 async function api(b){
-  if(!$('url').value){$('set').open=true;say('أدخل رابط /exec في الإعدادات',1);return null}
+  if(!$('url').value){inSet=true;paint();$('set').open=true;say('أدخل رابط /exec في الإعدادات',1);return null}
   if(busy)return null;busy=true;
   try{
     const r=await fetch($('url').value,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token,...b})});
@@ -93,12 +117,11 @@ function el(tag,text,cls){const e=document.createElement(tag);e.textContent=text
 function render(o){
   const off=new Set(data&&data.dept===o.dept?[...$('plist').querySelectorAll('input:not(:checked)')].map(x=>x.value):[]);
   $('plist').replaceChildren(...o.devices.map(d=>{const e=el('label',''),c=document.createElement('input');c.type='checkbox';c.value=d.id;c.checked=!off.has(d.id);e.append(c,d.name+' ('+d.id+')');return e}));
-  data=o;show('app');
+  data=o;view='app';paint();
   if(o.dept!==dept){$('leftbox').hidden=true;lastT=''}
   dept=o.dept;st.set('dept',dept);
   $('dept').replaceChildren(...o.depts.map(t=>new Option(t,t,false,t===dept)));
   $('deptbox').hidden=o.role!='admin';
-  $('who').textContent='المستخدم: '+o.name;
   $('info').textContent=o.date+' | '+(o.shift=='D'?'المناوبة النهارية':'المناوبة الليلية');
   const by=new Map(cl().map(l=>[l.id,l]));
   const ok=o.devices.filter(d=>by.has(d.id)),no=o.devices.filter(d=>!by.has(d.id));
@@ -108,9 +131,11 @@ function render(o){
     const c=document.createElement('select');c.append(new Option('اختر الحالة...',''),...ST.slice(1).map(t=>new Option(t)));
     c.onchange=()=>{const v=c.value;c.value='';if(v)check(d.id,v,'')};e.append(c);return e}));
   if(!no.length)$('left').textContent='لا توجد أجهزة متبقية ✅';
-  $('done').replaceChildren(...ok.map(d=>{const l=by.get(d.id),e=el('div',d.name,'i');
-    e.append(el('small',[d.id,l.status,l.note,l.user].filter(Boolean).join(' | ')));
-    e.onclick=()=>{cur=d.id;$('dname').textContent=d.name;$('dst').replaceChildren(...ST.map(t=>new Option(t,t,false,t===l.status)));$('note').value=l.note;$('dlg').showModal()};return e}));
+  $('dn').textContent='('+o.devices.length+')';
+  $('done').replaceChildren(...o.devices.map(d=>{const l=by.get(d.id),e=el('div',d.name,l?'i ok':'i');
+    e.append(el('small',l?[d.id,l.status,l.note,l.user].filter(Boolean).join(' | '):d.id+' | لم يُمسح بعد'));
+    e.onclick=()=>{cur=d.id;$('dname').textContent=d.name;$('dst').replaceChildren(...ST.map(t=>new Option(t,t,false,!!l&&t===l.status)));$('note').value=(l&&l.note)||'';$('dlg').showModal()};return e}));
+  if(!o.devices.length)$('done').textContent='لا توجد أجهزة في هذا القسم، أضفها في تبويب القسم داخل الشيت';
   if(o.role=='admin'&&$('admin').hidden){$('admin').hidden=false;admin({action:'listUsers'})}
 }
 async function load(){if(!token)return show('login');const o=await api({action:'state',dept});if(o)render(o)}
@@ -130,7 +155,7 @@ async function admin(b){
   return true;
 }
 $('go').onclick=async()=>{const o=await api({action:'login',username:$('u').value,password:$('p').value});if(!o)return;
-  token=o.token;st.set('token',token);$('p').value='';say('');if(o.must)show('setup');else load()};
+  token=o.token;st.set('token',token);st.set('user',$('u').value.trim());$('p').value='';say('');if(o.must)show('setup');else load()};
 $('savesetup').onclick=async()=>{if($('p1').value!==$('p2').value)return say('كلمتا المرور غير متطابقتين',1);
   const o=await api({action:'setup',name:$('name').value,password:$('p1').value});if(!o)return;
   token=o.token;st.set('token',token);$('p1').value=$('p2').value=$('name').value='';say('تم حفظ الحساب');load()};
@@ -138,17 +163,70 @@ $('addu').onclick=async()=>{if(await admin({action:'addUser',username:$('nu').va
 $('dept').onchange=async()=>{stop();const o=await api({action:'state',dept:$('dept').value});if(o){render(o);say('')}else $('dept').value=dept};
 $('addd').onclick=async()=>{const o=await api({action:'addDept',name:$('nd').value});if(o){$('nd').value='';render(o);say('تمت إضافة القسم')}};
 $('pall').onclick=()=>{const b=[...$('plist').querySelectorAll('input')],v=!b.every(x=>x.checked);b.forEach(x=>x.checked=v)};
-$('print').onclick=()=>{
-  if(typeof qrcode=='undefined')return say('تعذر تحميل مولّد الباركود، تحقق من الإنترنت',1);
+const SPLIT=/\s*[|(،,]|\s[-–\/:]\s|\s+(?=(?:s\/?n|serial|ver|version|model)\b|إصدار|اصدار|موديل|سيريال)|\s+(?=\S*\d)/i;
+function split(n){n=String(n).trim();const m=n.match(SPLIT);return m&&m.index>0?[n.slice(0,m.index),n.slice(m.index).replace(/^[\s\-–\/|(،,:]+|\)$/g,'')]:[n,'']}
+const FONT='"IBM Plex Sans Arabic",Arial';
+function canvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.fillStyle='#000';return[c,x]}
+function text(x,t,px,y,size,max,bold){x.font=(bold?'700 ':'400 ')+size+'px '+FONT;x.direction=/[\u0600-\u06ff]/.test(t)?'rtl':'ltr';x.fillText(t,px,y,max)}
+function label(d){
+  const [c,x]=canvas(720,360),q=qrcode(0,'M');q.addData(d.id);q.make();
+  const n=q.getModuleCount(),s=Math.floor(216/n),left=(720-s*n)/2;
+  for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))x.fillRect(left+k*s,20+r*s,s,s);
+  const [title,rest]=split(d.name);x.textAlign='center';
+  text(x,title,360,290,52,690,1);text(x,[dept,rest,d.id].filter(Boolean).join('  |  '),360,340,32,690);
+  return c;
+}
+async function fonts(){try{await Promise.all(['400','700'].map(w=>document.fonts.load(w+' 40px "IBM Plex Sans Arabic"','عهدة A')))}catch(e){}}
+async function picked(){
+  if(typeof qrcode=='undefined'){say('تعذر تحميل مولّد الباركود، تحقق من الإنترنت',1);return null}
   const ids=new Set([...$('plist').querySelectorAll('input:checked')].map(x=>x.value));
-  if(!ids.size)return say('حدد جهازًا واحدًا على الأقل',1);
-  qrcode.stringToBytes=qrcode.stringToBytesFuncs['UTF-8'];
-  $('labels').replaceChildren(...data.devices.filter(d=>ids.has(d.id)).map(d=>{
-    const e=el('div','','lb'),q=qrcode(0,'M');q.addData(d.id);q.make();
-    e.innerHTML=q.createSvgTag({scalable:true,margin:8});e.append(el('b',d.name),el('span',dept+' | '+d.id));return e}));
-  document.body.classList.add('printing');window.print();
+  if(!ids.size){say('حدد جهازًا واحدًا على الأقل',1);return null}
+  await fonts();qrcode.stringToBytes=qrcode.stringToBytesFuncs['UTF-8'];
+  return data.devices.filter(d=>ids.has(d.id)).map(label);
+}
+const pdfLib=()=>window.jspdf||say('تعذر تحميل أداة PDF، تحقق من الإنترنت',1);
+$('print').onclick=async()=>{
+  const list=await picked();if(!list)return;const roll=$('mode').value==='roll';
+  $('page').textContent='@media print{@page{'+(roll?'size:60mm 30mm;margin:0':'size:A4;margin:12mm 10mm')+'}}';
+  $('labels').className=roll?'roll':'';$('labels').replaceChildren(...list);window.print();
 };
-window.addEventListener('afterprint',()=>document.body.classList.remove('printing'));
+$('pdfl').onclick=async()=>{
+  const list=await picked();if(!list||!pdfLib())return;const roll=$('mode').value==='roll';
+  const p=new jspdf.jsPDF(roll?{unit:'mm',format:[60,30],orientation:'landscape'}:{unit:'mm',format:'a4'});
+  list.forEach((c,i)=>{
+    if(roll){if(i)p.addPage([60,30],'landscape');p.addImage(c,'PNG',0,0,60,30,'l'+i,'FAST')}
+    else{const k=i%27;if(i&&!k)p.addPage();const px=15+(k%3)*60,py=13.5+Math.floor(k/3)*30;p.addImage(c,'PNG',px,py,60,30,'l'+i,'FAST');p.setDrawColor(170);p.rect(px,py,60,30)}
+  });
+  p.save('labels-'+dept+'.pdf');
+};
+$('pdfr').onclick=async()=>{
+  if(!pdfLib())return;await fonts();
+  const by=new Map(cl().map(l=>[l.id,l])),p=new jspdf.jsPDF({unit:'mm',format:'a4'}),all=data.devices;
+  for(let i=0;i<Math.max(1,all.length);i+=26){
+    const [c,x]=canvas(1240,1754);x.textAlign='right';
+    text(x,'العهدة Custody - تقرير قسم '+dept,1180,90,42,1100,1);
+    text(x,data.date+' | '+(data.shift=='D'?'نهارية':'ليلية')+' | '+data.name+' | تم فحص '+all.filter(d=>by.has(d.id)).length+' من '+all.length,1180,145,26,1100);
+    const row=(v,y,b)=>{[[1180,440],[720,220],[480,270],[190,140]].forEach(([px,w],k)=>text(x,String(v[k]||''),px,y,24,w,b));x.fillRect(60,y+16,1120,1)};
+    row(['الجهاز','الرمز','الحالة','المستخدم'],215,1);
+    all.slice(i,i+26).forEach((d,j)=>{const l=by.get(d.id);row([d.name,d.id,l?[l.status,l.note].filter(Boolean).join(' - '):'لم يُمسح',l&&l.user],270+j*55)});
+    if(i)p.addPage();p.addImage(c,'PNG',0,0,210,297,'r'+i,'FAST');
+  }
+  p.save('report-'+dept+'.pdf');
+};
+$('gear').onclick=()=>{inSet=!inSet;stop();paint()};
+$('back').onclick=()=>{inSet=false;paint()};
+$('chpw').onclick=async()=>{
+  const u=st.get('user'),n=$('np').value;
+  if(!u)return say('سجّل الخروج وادخل مرة أخرى، ثم غيّر كلمة السر',1);
+  if(n!==$('np2').value)return say('كلمتا السر غير متطابقتين',1);
+  if(n.length<4||n==='1234')return say('اختر كلمة سر من 4 خانات أو أكثر غير 1234',1);
+  const name=data.name;
+  let o=await api({action:'login',username:u,password:$('op').value});if(!o)return;
+  token=o.token;st.set('token',token);
+  o=await api({action:'setup',name,password:n});if(!o)return;
+  if(o.token){token=o.token;st.set('token',token)}
+  $('op').value=$('np').value=$('np2').value='';say('تم تغيير كلمة السر');
+};
 $('out').onclick=()=>{logout();say('')};
 $('cancel').onclick=()=>$('dlg').close();
 $('ok').onclick=()=>{$('dlg').close();check(cur,$('dst').value,$('note').value)};
@@ -192,6 +270,7 @@ $('share').onclick=async()=>{
   const l=location.origin+location.pathname+'#'+encodeURIComponent($('url').value);
   try{await navigator.clipboard.writeText(l);say('تم نسخ الرابط')}catch(e){prompt('انسخ الرابط:',l)}
 };
+if(!$('url').value)inSet=true;paint();
 if($('url').value)load();
 setInterval(()=>{if(token&&!busy&&!$('app').hidden&&!$('dlg').open&&document.activeElement.tagName!='SELECT')load()},60000);
 </script>
