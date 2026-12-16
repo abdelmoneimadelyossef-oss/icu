@@ -113,7 +113,7 @@ function el(tag,text,cls){const e=document.createElement(tag);e.textContent=text
 function render(o){
   const off=new Set(data&&data.dept===o.dept?[...$('plist').querySelectorAll('input:not(:checked)')].map(x=>x.value):[]);
   $('plist').replaceChildren(...o.devices.map(d=>{const e=el('label',''),c=document.createElement('input');c.type='checkbox';c.value=d.id;c.checked=!off.has(d.id);e.append(c,d.name+' ('+d.id+')');return e}));
-  st.set('cache',JSON.stringify({t:Date.now(),o}));data=o;applyQ();view='app';paint();
+  st.set('cache',JSON.stringify({t:Date.now(),o}));st.set('d_'+o.dept,JSON.stringify(o));data=o;applyQ();view='app';paint();
   if(o.dept!==dept){$('leftbox').hidden=true;lastT=''}
   dept=o.dept;st.set('dept',dept);
   $('dept').replaceChildren(...o.depts.map(t=>new Option(t,t,false,t===dept)));
@@ -189,7 +189,22 @@ $('savesetup').onclick=async()=>{if($('p1').value!==$('p2').value)return say('ك
   const o=await api({action:'setup',name:$('name').value,password:$('p1').value});if(!o)return;
   token=o.token;st.set('token',token);$('p1').value=$('p2').value=$('name').value='';say('تم حفظ الحساب');load()};
 $('addu').onclick=async()=>{if(await admin({action:'addUser',username:$('nu').value})){$('nu').value='';say('تمت إضافة المستخدم')}};
-$('dept').onchange=async()=>{stop();const o=await api({action:'state',dept:$('dept').value});if(o){render(o);say('')}else $('dept').value=dept};
+// عرض القسم فورًا من المحفوظ على الجهاز، ثم تحديثه من السيرفر
+$('dept').onchange=async()=>{
+  stop();
+  const want=$('dept').value,prev=data;let c=null;
+  try{c=JSON.parse(st.get('d_'+want)||'null')}catch(e){}
+  if(c){
+    if(c.date!==prev.date||c.shift!==prev.shift)c.log=[];
+    Object.assign(c,{date:prev.date,shift:prev.shift,name:prev.name,role:prev.role,depts:prev.depts});
+    render(c);say('جارٍ التحديث...');
+  }else say('جارٍ التحميل...');
+  while(busy)await new Promise(r=>setTimeout(r,200));
+  if($('dept').value!==want)return;
+  const o=await api({action:'state',dept:want});
+  if($('dept').value!==want)return;
+  if(o){render(o);say('')}else if(!c)$('dept').value=dept;
+};
 $('addd').onclick=async()=>{const o=await api({action:'addDept',name:$('nd').value});if(o){$('nd').value='';render(o);say('تمت إضافة القسم')}};
 $('pall').onclick=()=>{const b=[...$('plist').querySelectorAll('input')],v=!b.every(x=>x.checked);b.forEach(x=>x.checked=v)};
 const SPLIT=/\s*[|(،,]|\s[-–\/:]\s|\s+(?=(?:s\/?n|serial|ver|version|model)\b|إصدار|اصدار|موديل|سيريال)|\s+(?=\S*\d)/i;
