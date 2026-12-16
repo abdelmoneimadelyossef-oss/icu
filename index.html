@@ -9,7 +9,7 @@
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{font-family:"IBM Plex Sans Arabic",system-ui,sans-serif;background:#eef1ef;color:#102a33;margin:0}
 header{background:#102a33;color:#fff;padding:18px max(16px,calc(50% - 260px));display:flex;justify-content:space-between;align-items:center;border-bottom:5px solid #2bb3a3}
-h1{font-size:26px;margin:0}h1 span{color:#7fd6c8;font-weight:400;margin-inline-start:8px}h2{font-size:17px;margin:0}
+h1{font-size:26px;margin:0}h1 span{color:#7fd6c8;font-weight:400;margin:0 8px}h2{font-size:17px;margin:0}
 #hu{color:#c9dcdd;font-size:14px}#gear{width:48px;margin:0;background:#ffffff1f;font-size:22px}
 main{max-width:520px;margin:auto;padding:14px 12px}
 .c{background:#fff;border:1px solid #d5ddda;border-radius:12px;padding:14px;margin-bottom:12px}
@@ -265,7 +265,7 @@ let cams=[],starting=false,det=null;
 function camUI(on){$('scan').textContent=on?'إيقاف الكاميرا':'📷 المسح بالكاميرا';$('lens').hidden=!on||cams.length<2;if(!on)$('zoombox').hidden=true}
 async function decoder(){
   if(det)return det;
-  try{if((await BarcodeDetector.getSupportedFormats()).includes('qr_code')){
+  try{if((await Promise.race([BarcodeDetector.getSupportedFormats(),new Promise(ok=>setTimeout(ok,1500,[]))])).includes('qr_code')){
     const b=new BarcodeDetector();
     return det=async c=>{const r=await b.detect(c);
       const far=a=>Math.hypot(a.boundingBox.x+a.boundingBox.width/2-c.width/2,a.boundingBox.y+a.boundingBox.height/2-c.height/2);
@@ -275,27 +275,31 @@ async function decoder(){
 }
 function stop(){if(!cam)return;cam.s.getTracks().forEach(t=>t.stop());cam=null;$('reader').replaceChildren();camUI(false)}
 async function start(){
-  if(starting)return;starting=true;const id=st.get('cam');
+  if(location.protocol!=='https:')return say('الكاميرا تعمل من رابط الموقع (https) فقط، وليس من الملف المحمّل',1);
+  if(starting)return;starting=true;const id=st.get('cam');say('جارٍ فتح الكاميرا...');
   try{
-    const read=await decoder();
-    const s=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1920},height:{ideal:1080},...(id?{deviceId:{exact:id}}:{facingMode:'environment'})}});
-    const v=document.createElement('video');v.muted=true;v.playsInline=true;v.srcObject=s;await v.play();
-    const c=document.createElement('canvas');c.width=c.height=600;c.className='view';$('reader').replaceChildren(c);
+    const md=navigator.mediaDevices;let s;
+    try{s=await md.getUserMedia({video:{width:{ideal:1920},height:{ideal:1080},...(id?{deviceId:{exact:id}}:{facingMode:'environment'})}})}
+    catch(e){if(e.name==='NotAllowedError')throw e;st.set('cam','');s=await md.getUserMedia({video:{facingMode:'environment'}})}
+    const v=document.createElement('video');v.muted=true;v.autoplay=true;v.playsInline=true;v.style.cssText='position:fixed;width:2px;height:2px;opacity:0;pointer-events:none';v.srcObject=s;
+    const c=document.createElement('canvas');c.width=c.height=600;c.className='view';$('reader').replaceChildren(c,v);v.play().catch(()=>{});
     const tr=s.getVideoTracks()[0],me=cam={s,tr};
     const caps=tr.getCapabilities?tr.getCapabilities():{},z=caps.zoom,r=$('zoom');
     if(caps.focusMode&&caps.focusMode.includes('continuous'))tr.applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(()=>{});
     if(z){r.min=z.min;r.max=Math.min(z.max,6);r.step=0.1;r.value=Math.max(1,z.min);r.oninput=()=>tr.applyConstraints({advanced:[{zoom:+r.value}]}).catch(()=>{});$('zoombox').hidden=false}
     cams=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput'&&!/front|user|أمام/i.test(d.label));
-    camUI(true);
-    const x=c.getContext('2d',{willReadFrequently:true});
+    camUI(true);say('الكاميرا جاهزة');
+    const x=c.getContext('2d',{willReadFrequently:true});let read=null;
+    decoder().then(f=>read=f).catch(()=>say('تعذر تحميل قارئ الباركود، تحقق من الإنترنت',1));
     (async()=>{while(cam===me){
       const side=Math.min(v.videoWidth,v.videoHeight)*0.55;
       x.drawImage(v,(v.videoWidth-side)/2,(v.videoHeight-side)/2,side,side,0,0,600,600);
-      try{const t=await read(c),n=Date.now();
+      try{const t=read?await read(c):'',n=Date.now();
         if(t&&cam===me&&(t!==lastT||n-lastN>4000)){lastT=t;lastN=n;c.classList.add('hit');setTimeout(()=>c.classList.remove('hit'),600);scanned(t)}}catch(e){}
       await new Promise(ok=>setTimeout(ok,60));
     }})();
-  }catch(e){st.set('cam','');stop();say('تعذر فتح الكاميرا، اضغط مرة أخرى',1)}
+  }catch(e){st.set('cam','');stop();const why={NotAllowedError:'إذن الكاميرا مرفوض. فعّله من إعدادات الموقع في Chrome ومن أذونات تطبيق Chrome في الموبايل',NotReadableError:'الكاميرا مستخدمة في تطبيق آخر، أغلقه وحاول',NotFoundError:'لا توجد كاميرا متاحة'};
+    say((why[e&&e.name]||'تعذر فتح الكاميرا')+' ('+((e&&e.name)||'load')+')',1)}
   finally{starting=false}
 }
 $('scan').onclick=()=>cam?stop():start();
