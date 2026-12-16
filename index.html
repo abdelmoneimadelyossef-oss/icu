@@ -40,6 +40,8 @@ body.printing #labels{display:grid;grid-template-columns:repeat(3,1fr);gap:4mm}
 <button class="g" id="photo">🖼️ المسح من صورة</button>
 <input type="file" id="file" accept="image/*" capture="environment" hidden>
 <div id="reader"></div>
+<div id="zoombox" hidden><small>التقريب (Zoom)</small><input id="zoom" type="range" dir="ltr"></div>
+<button class="g" id="lens" hidden>🔄 تبديل العدسة</button>
 <input id="code" placeholder="أو أدخل رمز الجهاز"><button id="add">تسجيل</button></div>
 <button id="fin" style="margin:0 0 12px;background:#b54708">انتهيت من المسح، عرض الأجهزة المتبقية</button>
 <div class="c" id="leftbox" hidden><b>أجهزة لم تُمسح، اختر حالة كل جهاز</b><div id="left"></div></div>
@@ -152,12 +154,33 @@ $('cancel').onclick=()=>$('dlg').close();
 $('ok').onclick=()=>{$('dlg').close();check(cur,$('dst').value,$('note').value)};
 $('fin').onclick=()=>{stop();$('leftbox').hidden=false;$('leftbox').scrollIntoView()};
 $('add').onclick=()=>scanned($('code').value);
-async function stop(){if(!cam)return;const c=cam;cam=null;try{await c.stop();c.clear()}catch(e){}$('scan').textContent='📷 المسح بالكاميرا'}
-$('scan').onclick=async()=>{
-  if(cam)return stop();
-  try{cam=new Html5Qrcode('reader');$('scan').textContent='إيقاف الكاميرا';
-    await cam.start({facingMode:'environment'},{fps:10},t=>{const n=Date.now();if(busy||(t===lastT&&n-lastN<4000))return;lastT=t;lastN=n;scanned(t)});
-  }catch(e){cam=null;$('scan').textContent='📷 المسح بالكاميرا';say('الكاميرا غير متاحة، جرّب المسح من صورة',1)}
+let cams=[],starting=false;
+function camUI(on){$('scan').textContent=on?'إيقاف الكاميرا':'📷 المسح بالكاميرا';$('lens').hidden=!on||cams.length<2;if(!on)$('zoombox').hidden=true}
+async function stop(){if(!cam)return;const c=cam;cam=null;camUI(false);try{await c.stop();c.clear()}catch(e){}}
+async function start(){
+  if(starting)return;starting=true;
+  const c=new Html5Qrcode('reader',{verbose:false,experimentalFeatures:{useBarCodeDetectorIfSupported:true}});
+  const id=st.get('cam'),v={width:{ideal:1920},height:{ideal:1080}};
+  if(id)v.deviceId={exact:id};else v.facingMode='environment';
+  try{
+    await c.start(id||{facingMode:'environment'},{fps:15,videoConstraints:v},t=>{const n=Date.now();if(busy||(t===lastT&&n-lastN<4000))return;lastT=t;lastN=n;scanned(t)});
+    cam=c;
+    try{cams=(await Html5Qrcode.getCameras()).filter(x=>!/front|user|أمام/i.test(x.label))}catch(e){cams=[]}
+    camUI(true);
+    try{const z=c.getRunningTrackCameraCapabilities().zoomFeature();
+      if(z.isSupported()){const r=$('zoom');r.min=z.min();r.max=Math.min(z.max(),6);r.step=0.1;
+        r.value=Math.min(Math.max(2,z.min()),r.max);await z.apply(+r.value);
+        r.oninput=()=>z.apply(+r.value).catch(()=>{});$('zoombox').hidden=false}}catch(e){}
+  }catch(e){
+    st.set('cam','');camUI(false);say(id?'تعذر فتح هذه العدسة، اضغط المسح بالكاميرا مرة أخرى':'الكاميرا غير متاحة، جرّب المسح من صورة',1);
+  }finally{starting=false}
+}
+$('scan').onclick=()=>cam?stop():start();
+$('lens').onclick=async()=>{
+  if(!cams.length||starting)return;
+  let cur='';try{cur=cam.getRunningTrackSettings().deviceId}catch(e){}
+  const i=cams.findIndex(x=>x.id===cur);
+  st.set('cam',cams[(i+1)%cams.length].id);await stop();start();
 };
 $('photo').onclick=async()=>{await stop();$('file').click()};
 $('file').onchange=async()=>{const f=$('file').files[0];$('file').value='';if(!f)return;
