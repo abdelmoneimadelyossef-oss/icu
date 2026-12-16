@@ -10,7 +10,7 @@ main{max-width:520px;margin:auto}.c{background:#fff;border-radius:16px;padding:1
 input,button,select{width:100%;padding:13px;border-radius:12px;font-size:16px;margin-top:8px}
 input,select{border:1px solid #cbd5e1;background:#fff}button{border:0;background:#0f766e;color:#fff;font-weight:600}
 button.g{background:#e2e8f0;color:#1d2939}h1{font-size:20px;margin:0}
-#msg{font-weight:600;text-align:center;margin:10px}.i{padding:10px 0;border-top:1px solid #eee}
+#msg{position:fixed;z-index:99;left:16px;right:16px;bottom:24px;max-width:520px;margin:auto;padding:16px;border-radius:14px;color:#fff;font-weight:700;font-size:18px;text-align:center;pointer-events:none;box-shadow:0 4px 16px #0003}#msg:empty{display:none}.i{padding:10px 0;border-top:1px solid #eee}
 progress{width:100%;height:12px;accent-color:#0f766e}small{color:#667085;display:block}summary{font-weight:600}
 dialog{border:0;border-radius:16px;width:min(92%,440px);padding:16px}dialog::backdrop{background:#0006}
 #labels{display:none}
@@ -71,7 +71,7 @@ let token=st.get('token'),data=null,busy=false,cam=null,cur='',dept=st.get('dept
 const shared=decodeURIComponent(location.hash.slice(1));
 if(!st.get('url')&&/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(shared))st.set('url',shared);
 $('url').value=st.get('url');$('set').open=!$('url').value;
-const say=(t,bad)=>{$('msg').textContent=t;$('msg').style.color=bad?'#b42318':'#067647'};
+let sayT;const say=(t,bad)=>{const m=$('msg');m.textContent=t;m.style.background=bad?'#b42318':'#067647';clearTimeout(sayT);sayT=setTimeout(()=>m.textContent='',5000)};
 function show(v){['login','setup','app'].forEach(x=>$(x).hidden=x!==v);if(v!='app')stop()}
 function logout(){token='';data=null;st.set('token','');$('admin').hidden=true;show('login')}
 async function api(b){
